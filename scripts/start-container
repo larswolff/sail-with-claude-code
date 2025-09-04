@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+# Laravel Sail Start Container Script with Claude Code Initialization
+# This script initializes Claude configuration before starting the container
+
+# Run Claude initialization first
+/usr/local/bin/claude-scripts/claude-init.sh
+
+# Standard Laravel Sail startup continues from here...
+
+# Configure user ID if specified
+if [ ! -z "$WWWUSER" ]; then
+    usermod -u $WWWUSER sail
+fi
+
+# Create composer directory if it doesn't exist
+if [ ! -d /.composer ]; then
+    mkdir /.composer
+fi
+
+# Set permissions for composer
+chmod -R ugo+rw /.composer
+
+# Handle command arguments or start supervisord
+if [ $# -gt 0 ]; then
+    # If arguments are provided, execute them as the sail user
+    exec gosu $WWWUSER "$@"
+else
+    # No arguments - start supervisord for the full Laravel Sail environment
+    exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
+fi
